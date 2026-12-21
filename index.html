@@ -29,7 +29,7 @@
   input,textarea,select{font:inherit;-webkit-user-select:text;user-select:text}
 
   /* ---------- layout ---------- */
-  #app{display:flex;flex-direction:column;height:100dvh;padding-top:var(--safe-top)}
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:var(--safe-top)}
   header{position:relative;padding:18px 24px 14px;display:flex;align-items:flex-end;gap:16px;
     background:linear-gradient(180deg,var(--red-deep),var(--red));color:var(--cream)}
   header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;
@@ -80,8 +80,8 @@
   .tile .rest{position:relative;font-size:11px;color:var(--ink-soft);margin-top:2px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile.has-thumb{color:#fff}
-  .tile.has-thumb .thumb{position:absolute;inset:0;background-size:cover;background-position:center}
-  .tile.has-thumb .thumb::after{content:"";position:absolute;inset:0;
+  .tile.has-thumb .thumb{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center}
+  .tile.has-thumb .thumb::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;
     background:linear-gradient(180deg,rgba(43,26,18,.05) 30%,rgba(43,26,18,.85))}
   .tile.has-thumb .num{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45)}
   .tile.has-thumb .num small{color:rgba(255,255,255,.85)}
@@ -97,10 +97,10 @@
   .tile.empty .today-tag{right:10px}
 
   /* ---------- overlays ---------- */
-  .overlay{position:fixed;inset:0;z-index:50;display:none}
+  .overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:none}
   .overlay.open{display:flex}
-  .scrim{position:absolute;inset:0;background:rgba(43,26,18,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  .sheet{position:relative;margin:auto;width:min(640px,92vw);max-height:90dvh;overflow:auto;
+  .scrim{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(43,26,18,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .sheet{position:relative;margin:auto;width:min(640px,92vw);max-height:90vh;max-height:90dvh;overflow:auto;
     background:var(--cream);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);padding:24px}
   .sheet h2{font-family:var(--serif);margin:0 0 4px;font-size:26px}
   .sheet .lead{color:var(--ink-soft);margin:0 0 18px;font-size:14px}
@@ -121,7 +121,7 @@
   .disc{position:relative;width:min(300px,52vw,38dvh);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
     background:conic-gradient(var(--red),var(--saffron),var(--green),var(--plum),var(--red));
     box-shadow:0 25px 60px -20px #000}
-  .disc::before{content:"";position:absolute;inset:7%;border-radius:50%;
+  .disc::before{content:"";position:absolute;top:7%;right:7%;bottom:7%;left:7%;border-radius:50%;
     background:repeating-radial-gradient(circle,#2B1A12 0 2px,#22140D 2px 5px)}
   .disc .label{position:relative;width:38%;aspect-ratio:1;border-radius:50%;background:var(--cream);color:var(--red);
     display:grid;place-items:center;text-align:center;font-family:var(--serif);font-weight:700;font-size:clamp(28px,5vw,46px);line-height:.9}
@@ -177,7 +177,7 @@
   .pad button.txt{background:transparent;box-shadow:none;font-size:15px;font-weight:600;color:var(--ink-soft)}
 
   /* busy + toast */
-  #busy{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(43,26,18,.6);color:var(--cream)}
+  #busy{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;display:none;place-items:center;background:rgba(43,26,18,.6);color:var(--cream)}
   #busy.open{display:grid}
   #busy .box{text-align:center;font-weight:600}
   .spinner{width:54px;height:54px;border-radius:50%;margin:0 auto 14px;border:5px solid rgba(251,243,228,.25);border-top-color:var(--saffron);animation:spin 1s linear infinite}
@@ -322,21 +322,51 @@
 <div id="toast"></div>
 
 <script>
+window.showError = function (msg) {
+  var el = document.getElementById('err-box');
+  if (!el) { el = document.createElement('div'); el.id = 'err-box';
+    el.style.cssText = 'margin:22px 20px 0;padding:14px 16px;border-radius:12px;background:#fff;border-left:6px solid #A4161A;font:14px/1.45 -apple-system,sans-serif;color:#2B1A12;-webkit-user-select:text;user-select:text';
+    var app = document.getElementById('app'); var main = app && app.querySelector('main');
+    if (main) app.insertBefore(el, main); else document.body.appendChild(el); }
+  el.innerHTML = '<b>Something went wrong.</b> ' + String(msg).replace(/</g,'&lt;') +
+    '<br><span style="color:#6B5444;font-size:12px">' + navigator.userAgent.replace(/</g,'&lt;') + '</span>';
+};
+window.addEventListener('error', function (e) { window.showError((e.message || 'Script error') + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+window.addEventListener('unhandledrejection', function (e) { window.showError('Unexpected error: ' + (e.reason && e.reason.message || e.reason)); });
+</script>
+<script>
 (() => {
 'use strict';
 const DAYS = 30;
 const $ = (s, r = document) => r.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ================= IndexedDB ================= */
 let dbp;
 function db() {
-  return dbp ||= new Promise((res, rej) => {
+  if (dbp) return dbp;
+  dbp = openWithRetry(3).catch(e => { dbp = null; throw e; });
+  return dbp;
+}
+function openOnce() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('IndexedDB not available'));
+    let settled = false;
+    // Some iPadOS versions never answer the first open(): give up after 4s and retry.
+    const t = setTimeout(() => { if (!settled) { settled = true; rej(new Error('IndexedDB open timed out')); } }, 4000);
     const r = indexedDB.open('kwame30', 1);
     r.onupgradeneeded = () => { const d = r.result; ['days','media','settings'].forEach(n => d.objectStoreNames.contains(n) || d.createObjectStore(n)); };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { clearTimeout(t); if (settled) { r.result.close(); return; } settled = true; res(r.result); };
+    r.onerror = () => { clearTimeout(t); if (!settled) { settled = true; rej(r.error); } };
+    r.onblocked = () => {};
   });
+}
+async function openWithRetry(n) {
+  let last;
+  for (let i = 0; i < n; i++) {
+    try { return await openOnce(); } catch (e) { last = e; await new Promise(r => setTimeout(r, 300)); }
+  }
+  throw last;
 }
 async function op(store, mode, fn) {
   const d = await db();
@@ -368,7 +398,7 @@ const DEFAULT_SETTINGS = {
   restaurants: ['Restaurant 1','Restaurant 2','Restaurant 3','Restaurant 4'],
   pinHash: ''
 };
-let settings = { ...DEFAULT_SETTINGS };
+let settings = Object.assign({}, DEFAULT_SETTINGS);
 let days = {};          // day number -> meta
 let thumbURLs = {};     // day -> objectURL
 let admin = false;
@@ -507,9 +537,9 @@ function fillTagSelect(sel, val) {
 function openEditor(d) {
   eDay = d; eFile = null; const m = days[d];
   $('#e-head').textContent = `Day ${d}`;
-  $('#e-title').value = m?.title || '';
-  $('#e-cap').value = m?.caption || '';
-  fillTagSelect($('#e-rest'), m?.tag || 'none');
+  $('#e-title').value = (m && m.title) || '';
+  $('#e-cap').value = (m && m.caption) || '';
+  fillTagSelect($('#e-rest'), (m && m.tag) || 'none');
   $('#e-fname').textContent = m ? m.fileName : 'No file yet';
   $('#e-fsize').textContent = m ? `${m.type === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(m.size)}${m.duration ? ' · ' + fmtDur(m.duration) : ''}` : 'Choose from Photos or Files';
   $('#e-pick').textContent = m ? 'Replace…' : 'Choose…';
@@ -568,13 +598,12 @@ function probe(blob, type) {
 $('#e-save').onclick = async () => {
   const d = eDay; const old = days[d];
   if (!old && !eFile) return toast('Choose a video or audio file first');
-  const meta = {
-    ...(old || {}),
+  const meta = Object.assign({}, old || {}, {
     title: $('#e-title').value.trim(),
     caption: $('#e-cap').value.trim(),
     tag: $('#e-rest').value,
     updated: Date.now()
-  };
+  });
   busy(true, eFile && eFile.size > 50e6 ? 'Saving… large videos can take a minute' : 'Saving…');
   try {
     if (eFile) {
@@ -644,16 +673,16 @@ async function refreshStorage() {
   let used = Object.values(days).reduce((a, m) => a + (m.size || 0), 0);
   const filled = Object.keys(days).length;
   try {
-    if (navigator.storage?.estimate) {
+    if (navigator.storage && navigator.storage.estimate) {
       const est = await navigator.storage.estimate();
       if (est.quota) {
         el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media · about ${fmtSize(Math.max(0, est.quota - (est.usage || 0)))} free for this app`;
         meter.style.width = Math.min(100, ((est.usage || used) / est.quota) * 100).toFixed(1) + '%';
       } else el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`;
     } else el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`;
-  } catch { el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`; }
+  } catch (e) { el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`; }
   let persisted = false;
-  try { persisted = await navigator.storage?.persisted?.(); } catch {}
+  try { if (navigator.storage && navigator.storage.persisted) persisted = await navigator.storage.persisted(); } catch (e) {}
   $('#s-persist').innerHTML = isStandalone()
     ? `✅ Running as a Home Screen app${persisted ? ' with protected storage' : ''}. Your uploads are stored only on this iPad, so keep your original files as a backup.`
     : `⚠️ This page is open in a Safari tab. Safari can clear data from websites that aren’t used for a while. Tap <b>Share</b> and then <b>Add to Home Screen</b>, and do all your uploading from the Home Screen app. Content uploaded here in the Safari tab does <b>not</b> carry over to the Home Screen app.`;
@@ -662,7 +691,7 @@ async function refreshStorage() {
 /* ================= PIN / admin ================= */
 async function hash(pin) {
   const data = new TextEncoder().encode('kwame30:' + pin);
-  if (crypto?.subtle) {
+  if (window.crypto && crypto.subtle) {
     const buf = await crypto.subtle.digest('SHA-256', data);
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
   }
@@ -673,7 +702,7 @@ const pad = $('#pad');
 pad.innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('') +
   `<button class="txt" data-k="cancel">Cancel</button><button data-k="0">0</button><button class="txt" data-k="del">Delete</button>`;
 pad.addEventListener('click', e => {
-  const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  const btn = e.target.closest('button'); const k = btn && btn.dataset.k; if (!k) return;
   if (k === 'cancel') return pinCancel();
   if (pinBusy) return;
   if (k === 'del') pinBuf = pinBuf.slice(0, -1);
@@ -723,21 +752,22 @@ document.addEventListener('input', bumpIdle, true);
 
 /* ================= Install / persistence ================= */
 function isStandalone() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
-async function requestPersist() { try { if (navigator.storage?.persist) await navigator.storage.persist(); } catch {} }
+async function requestPersist() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
 if (!isStandalone() && !localStorage.getItem('hintDismissed')) $('#install-hint').classList.add('show');
 $('#hint-x').onclick = () => { localStorage.setItem('hintDismissed', '1'); $('#install-hint').classList.remove('show'); };
 
 /* ================= Boot ================= */
 (async function boot() {
+  render();   // draw the 30 tiles right away, before storage is ready
   try {
     const s = await idbGet('settings', 'main');
-    if (s) settings = { ...DEFAULT_SETTINGS, ...s };
+    if (s) settings = Object.assign({}, DEFAULT_SETTINGS, s);
     const all = await idbAll('days');
     for (const k in all) days[+k] = all[k];
     await Promise.all(Object.keys(days).map(k => loadThumb(+k)));
   } catch (e) {
     console.error(e);
-    toast('Storage is unavailable. Private Browsing can cause this.', 5000);
+    showError('Saved content could not be loaded (' + (e && e.message || e) + '). Close the app completely and open it again. If you are in a Private tab, use a normal tab.');
   }
   render();
   if (isStandalone()) requestPersist();
