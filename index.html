@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="30 Days">
+<meta name="theme-color" content="#7A1418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>30 Days with Chef Kwame Onwuachi</title>
+<style>
+  :root{
+    --cream:#FBF3E4; --cream-2:#F4E6CC; --ink:#2B1A12; --ink-soft:#6B5444;
+    --red:#A4161A; --red-deep:#7A1418; --saffron:#E9A23B; --green:#1E6B47;
+    --plum:#6B2D5C; --terracotta:#C4532D; --gold:#D9A441;
+    --radius:16px;
+    --serif:"Iowan Old Style","Palatino","Georgia",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--cream);color:var(--ink);font-family:var(--sans);
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+  input,textarea,select{font:inherit;-webkit-user-select:text;user-select:text}
+
+  /* ---------- layout ---------- */
+  #app{display:flex;flex-direction:column;height:100dvh;padding-top:var(--safe-top)}
+  header{position:relative;padding:18px 24px 14px;display:flex;align-items:flex-end;gap:16px;
+    background:linear-gradient(180deg,var(--red-deep),var(--red));color:var(--cream)}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;
+    background:repeating-linear-gradient(90deg,
+      var(--saffron) 0 22px,var(--ink) 22px 28px,var(--green) 28px 50px,var(--ink) 50px 56px,
+      var(--red) 56px 78px,var(--ink) 78px 84px,var(--gold) 84px 106px,var(--ink) 106px 112px)}
+  .titles{flex:1;min-width:0}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--saffron);font-weight:700}
+  h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,3.6vw,36px);line-height:1.05;margin:4px 0 2px}
+  .subtitle{font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hdr-btns{display:flex;gap:8px}
+  .icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(251,243,228,.14);color:var(--cream)}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn svg{width:22px;height:22px}
+  .admin-bar{display:none;background:var(--saffron);color:var(--ink);font-weight:600;font-size:14px;
+    padding:20px 24px 8px;align-items:center;gap:12px}
+  body.admin .admin-bar{display:flex}
+  .admin-bar span{flex:1}
+  .pill{background:var(--ink);color:var(--cream);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}
+  .pill.light{background:rgba(43,26,18,.12);color:var(--ink)}
+
+  main{flex:1;min-height:0;padding:26px 20px calc(16px + var(--safe-bot));overflow:auto}
+  body.admin main{padding-top:14px}
+  .grid{display:grid;gap:12px;height:100%;min-height:520px;
+    grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,minmax(132px,1fr))}
+  @media (orientation:landscape){
+    .grid{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,minmax(132px,1fr))}
+    .tile .num{font-size:clamp(24px,4.4vh,36px)}
+  }
+
+  /* ---------- tiles ---------- */
+  .tile{position:relative;border-radius:var(--radius);overflow:hidden;text-align:left;
+    background:#fff;box-shadow:0 1px 0 rgba(43,26,18,.06),0 6px 16px -8px rgba(43,26,18,.35);
+    display:flex;flex-direction:column;justify-content:flex-start;padding:14px 12px 10px;
+    transition:transform .12s ease}
+  .tile:active{transform:scale(.96)}
+  .tile .band{position:absolute;left:0;right:0;top:0;height:6px;background:var(--tag,var(--saffron))}
+  .tile .num{position:relative;font-family:var(--serif);font-weight:700;
+    font-size:clamp(26px,4vw,40px);line-height:1;color:var(--tag,var(--red))}
+  .tile .num small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;font-weight:700;color:var(--ink-soft);margin-bottom:2px}
+  .tile .kind{position:absolute;top:12px;right:10px;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;background:var(--tag,var(--red));color:#fff}
+  .tile .kind svg{width:15px;height:15px}
+  .tile .ttl{position:relative;margin-top:auto;padding-top:4px;font-weight:650;font-size:13px;line-height:1.25;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tile .rest{position:relative;font-size:11px;color:var(--ink-soft);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile.has-thumb{color:#fff}
+  .tile.has-thumb .thumb{position:absolute;inset:0;background-size:cover;background-position:center}
+  .tile.has-thumb .thumb::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(43,26,18,.05) 30%,rgba(43,26,18,.85))}
+  .tile.has-thumb .num{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .tile.has-thumb .num small{color:rgba(255,255,255,.85)}
+  .tile.has-thumb .rest{color:rgba(255,255,255,.85)}
+  .tile.empty{background:transparent;box-shadow:none;border:2px dashed rgba(107,84,68,.28)}
+  .tile.empty .num{color:rgba(107,84,68,.45)}
+  .tile.empty .ttl{color:rgba(107,84,68,.55);font-weight:500;font-style:italic}
+  body.admin .tile.empty{border-color:var(--saffron);background:rgba(233,162,59,.08)}
+  body.admin .tile.empty .ttl{color:var(--ink);font-style:normal;font-weight:650}
+  .tile.today{outline:3px solid var(--saffron);outline-offset:2px}
+  .tile .today-tag{position:absolute;top:12px;right:46px;background:var(--saffron);color:var(--ink);
+    font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:4px 8px}
+  .tile.empty .today-tag{right:10px}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:50;display:none}
+  .overlay.open{display:flex}
+  .scrim{position:absolute;inset:0;background:rgba(43,26,18,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .sheet{position:relative;margin:auto;width:min(640px,92vw);max-height:90dvh;overflow:auto;
+    background:var(--cream);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);padding:24px}
+  .sheet h2{font-family:var(--serif);margin:0 0 4px;font-size:26px}
+  .sheet .lead{color:var(--ink-soft);margin:0 0 18px;font-size:14px}
+  .close-x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;
+    display:grid;place-items:center;background:rgba(43,26,18,.08)}
+  .close-x svg{width:18px;height:18px}
+
+  /* player */
+  #player .stage{position:relative;margin:0;width:100%;height:100%;display:flex;flex-direction:column;
+    background:radial-gradient(120% 80% at 50% 0%,#4A1E14,#1E110B 70%);color:var(--cream);
+    padding:calc(12px + var(--safe-top)) 20px calc(14px + var(--safe-bot))}
+  .p-top{display:flex;align-items:center;gap:12px;min-height:48px}
+  .p-top .day-of{flex:1;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--saffron);font-weight:700}
+  .p-top .icon-btn{background:rgba(251,243,228,.12)}
+  .p-media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 0}
+  .p-media video{max-width:100%;max-height:100%;width:100%;border-radius:14px;background:#000;box-shadow:0 20px 60px -20px #000}
+  .audio-card{width:min(520px,100%);display:flex;flex-direction:column;align-items:center;gap:22px}
+  .disc{position:relative;width:min(300px,52vw,38dvh);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--red),var(--saffron),var(--green),var(--plum),var(--red));
+    box-shadow:0 25px 60px -20px #000}
+  .disc::before{content:"";position:absolute;inset:7%;border-radius:50%;
+    background:repeating-radial-gradient(circle,#2B1A12 0 2px,#22140D 2px 5px)}
+  .disc .label{position:relative;width:38%;aspect-ratio:1;border-radius:50%;background:var(--cream);color:var(--red);
+    display:grid;place-items:center;text-align:center;font-family:var(--serif);font-weight:700;font-size:clamp(28px,5vw,46px);line-height:.9}
+  .disc .label small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.2em;color:var(--ink-soft)}
+  .disc.spin{animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .audio-card audio{width:100%}
+  .p-info{max-width:900px;width:100%;margin:0 auto}
+  .p-info h3{font-family:var(--serif);font-size:clamp(22px,3.4vw,32px);margin:6px 0 6px;line-height:1.1}
+  .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;
+    letter-spacing:.06em;background:var(--tag,var(--saffron));color:#fff}
+  .p-caption{font-size:15px;line-height:1.55;color:rgba(251,243,228,.86);max-height:22dvh;overflow:auto;white-space:pre-wrap;
+    -webkit-user-select:text;user-select:text;margin-top:8px}
+  .p-nav{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+  .p-nav button{flex:1;max-width:260px;border-radius:14px;padding:14px;background:rgba(251,243,228,.1);font-weight:600}
+  .p-nav button:disabled{opacity:.3}
+
+  /* forms */
+  label.f{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:14px 0 6px}
+  .in{width:100%;border:1.5px solid rgba(107,84,68,.3);border-radius:12px;padding:12px 14px;background:#fff;color:var(--ink);font-size:16px}
+  .in:focus{outline:none;border-color:var(--red)}
+  textarea.in{min-height:120px;resize:vertical;line-height:1.45}
+  .file-drop{display:flex;align-items:center;gap:14px;border:2px dashed var(--saffron);border-radius:14px;padding:14px;background:rgba(233,162,59,.08)}
+  .file-drop .big{width:52px;height:52px;border-radius:12px;background:var(--saffron);display:grid;place-items:center;flex:none}
+  .file-drop .big svg{width:24px;height:24px}
+  .file-drop .meta{flex:1;min-width:0;font-size:14px}
+  .file-drop .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-drop .meta span{color:var(--ink-soft);font-size:13px}
+  .row{display:flex;gap:10px;align-items:center}
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .btn{border-radius:12px;padding:14px 20px;font-weight:700;background:var(--red);color:#fff}
+  .btn.ghost{background:rgba(43,26,18,.08);color:var(--ink)}
+  .btn.danger{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+  .btn:disabled{opacity:.5}
+  .spacer{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .swatch{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px}
+  .note{font-size:13px;color:var(--ink-soft);line-height:1.45;background:rgba(43,26,18,.05);border-radius:12px;padding:12px 14px;margin-top:14px}
+  .meter{height:10px;border-radius:999px;background:rgba(43,26,18,.1);overflow:hidden;margin-top:8px}
+  .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--saffron),var(--red))}
+
+  /* pin pad */
+  #pin .sheet{width:min(380px,92vw);text-align:center}
+  .dots{display:flex;justify-content:center;gap:16px;margin:18px 0 8px}
+  .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--red)}
+  .dots i.on{background:var(--red)}
+  .dots.shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+  .pin-msg{min-height:20px;font-size:14px;color:var(--red);font-weight:600}
+  .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center;margin-top:12px}
+  .pad button{height:76px;border-radius:50%;background:#fff;font-size:28px;font-weight:500;box-shadow:0 2px 6px rgba(43,26,18,.12)}
+  .pad button:active{background:var(--cream-2)}
+  .pad button.txt{background:transparent;box-shadow:none;font-size:15px;font-weight:600;color:var(--ink-soft)}
+
+  /* busy + toast */
+  #busy{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(43,26,18,.6);color:var(--cream)}
+  #busy.open{display:grid}
+  #busy .box{text-align:center;font-weight:600}
+  .spinner{width:54px;height:54px;border-radius:50%;margin:0 auto 14px;border:5px solid rgba(251,243,228,.25);border-top-color:var(--saffron);animation:spin 1s linear infinite}
+  #toast{position:fixed;left:50%;bottom:calc(28px + var(--safe-bot));transform:translateX(-50%) translateY(140%);z-index:95;
+    background:var(--ink);color:var(--cream);padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px;
+    transition:transform .25s ease,opacity .25s;max-width:90vw;text-align:center;opacity:0;visibility:hidden}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+  #install-hint{display:none;margin:0 20px;margin-top:22px;background:#fff;border-left:5px solid var(--green);border-radius:12px;
+    padding:10px 14px;font-size:13px;align-items:center;gap:10px;box-shadow:0 4px 12px -8px rgba(43,26,18,.4)}
+  #install-hint.show{display:flex}
+  #install-hint span{flex:1}
+  #install-hint + main{padding-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="titles">
+      <div class="eyebrow" id="eyebrow">A 30-Day Journey</div>
+      <h1 id="title">30 Days with Chef Kwame Onwuachi</h1>
+      <div class="subtitle" id="subtitle">Tap any day to watch or listen</div>
+    </div>
+    <div class="hdr-btns">
+      <button class="icon-btn" id="btn-lock" aria-label="Admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="admin-bar">
+    <span>Admin mode: tap any day to upload or edit</span>
+    <button class="pill light" id="btn-settings">Settings</button>
+    <button class="pill" id="btn-done">Done &amp; Lock</button>
+  </div>
+  <div id="install-hint"><span>For offline use, and so your uploads stay safe, tap <b>Share</b> and then <b>Add to Home Screen</b>, and open the app from there.</span><button class="pill light" id="hint-x">OK</button></div>
+  <main><div class="grid" id="grid"></div></main>
+</div>
+
+<!-- Player -->
+<div class="overlay" id="player">
+  <div class="stage">
+    <div class="p-top">
+      <div class="day-of" id="p-dayof">Day 1 of 30</div>
+      <button class="icon-btn" id="p-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="p-media" id="p-media"></div>
+    <div class="p-info">
+      <span class="chip" id="p-chip"></span>
+      <h3 id="p-title"></h3>
+      <div class="p-caption" id="p-caption"></div>
+      <div class="p-nav">
+        <button id="p-prev">‹ Previous day</button>
+        <button id="p-next">Next day ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Editor -->
+<div class="overlay" id="editor">
+  <div class="scrim"></div>
+  <div class="sheet">
+    <button class="close-x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="e-head">Day 1</h2>
+    <p class="lead">Add one video or audio file, plus a title and a caption.</p>
+
+    <label class="f">Video or audio file</label>
+    <div class="file-drop">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
+      <div class="meta"><b id="e-fname">No file yet</b><span id="e-fsize">Choose from Photos or Files</span></div>
+      <button class="pill" id="e-pick">Choose…</button>
+      <input type="file" id="e-file" accept="video/*,audio/*,.mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav" hidden>
+    </div>
+
+    <label class="f" for="e-title">Title</label>
+    <input class="in" id="e-title" maxlength="120" placeholder="e.g. The Story Behind Tatiana">
+
+    <label class="f" for="e-rest">Restaurant / topic</label>
+    <select class="in" id="e-rest"></select>
+
+    <label class="f" for="e-cap">Caption / description</label>
+    <textarea class="in" id="e-cap" placeholder="What's this day about?"></textarea>
+
+    <div class="actions">
+      <button class="btn danger" id="e-del">Delete day</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn" id="e-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settings">
+  <div class="scrim"></div>
+  <div class="sheet">
+    <button class="close-x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>Settings</h2>
+    <p class="lead">These change what viewers see on the calendar.</p>
+
+    <label class="f" for="s-eyebrow">Small heading</label>
+    <input class="in" id="s-eyebrow" maxlength="60">
+    <label class="f" for="s-title">Calendar title</label>
+    <input class="in" id="s-title" maxlength="80">
+    <label class="f" for="s-sub">Subtitle</label>
+    <input class="in" id="s-sub" maxlength="120">
+
+    <label class="f" for="s-start">Start date (optional: highlights "Today")</label>
+    <div class="row"><input class="in" type="date" id="s-start"><button class="pill light" id="s-start-clear">Clear</button></div>
+
+    <label class="f">Restaurant names (used as tags)</label>
+    <div class="grid2" id="s-rests"></div>
+
+    <label class="f">Storage on this iPad</label>
+    <div id="s-storage" style="font-size:14px">Checking…</div>
+    <div class="meter"><i id="s-meter" style="width:0"></i></div>
+
+    <div class="note" id="s-persist"></div>
+
+    <div class="actions">
+      <button class="btn ghost" id="s-pin">Change PIN</button>
+      <div class="spacer"></div>
+      <button class="btn" id="s-save">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="overlay" id="pin">
+  <div class="scrim"></div>
+  <div class="sheet">
+    <h2 id="pin-head">Enter PIN</h2>
+    <p class="lead" id="pin-lead">Enter your PIN to upload or edit content.</p>
+    <div class="dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-msg" id="pin-msg"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+</div>
+
+<div id="busy"><div class="box"><div class="spinner"></div><div id="busy-msg">Saving…</div></div></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const DAYS = 30;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= IndexedDB ================= */
+let dbp;
+function db() {
+  return dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('kwame30', 1);
+    r.onupgradeneeded = () => { const d = r.result; ['days','media','settings'].forEach(n => d.objectStoreNames.contains(n) || d.createObjectStore(n)); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function op(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode); const s = t.objectStore(store);
+    let out; const r = fn(s); if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('aborted'));
+  });
+}
+const idbGet = (st, k) => op(st, 'readonly', s => s.get(k));
+const idbPut = (st, k, v) => op(st, 'readwrite', s => s.put(v, k));
+const idbDel = (st, k) => op(st, 'readwrite', s => s.delete(k));
+async function idbAll(st) {
+  const d = await db(); const out = {};
+  return new Promise((res, rej) => {
+    const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor();
+    c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } };
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error);
+  });
+}
+
+/* ================= State ================= */
+const TAG_COLORS = { none:'#6B5444', chef:'#A4161A', r0:'#E9A23B', r1:'#1E6B47', r2:'#6B2D5C', r3:'#C4532D' };
+const DEFAULT_SETTINGS = {
+  eyebrow: 'A 30-Day Journey',
+  title: '30 Days with Chef Kwame Onwuachi',
+  subtitle: 'Tap any day to watch or listen',
+  startDate: '',
+  restaurants: ['Restaurant 1','Restaurant 2','Restaurant 3','Restaurant 4'],
+  pinHash: ''
+};
+let settings = { ...DEFAULT_SETTINGS };
+let days = {};          // day number -> meta
+let thumbURLs = {};     // day -> objectURL
+let admin = false;
+
+function tagName(k) {
+  if (k === 'chef') return 'Chef Kwame';
+  if (/^r[0-3]$/.test(k)) return settings.restaurants[+k[1]] || '';
+  return '';
+}
+function todayDay() {
+  if (!settings.startDate) return 0;
+  const [y, m, d] = settings.startDate.split('-').map(Number);
+  const start = new Date(y, m - 1, d); const now = new Date(); now.setHours(0,0,0,0);
+  const n = Math.round((now - start) / 86400000) + 1;
+  return n >= 1 && n <= DAYS ? n : 0;
+}
+
+/* ================= Rendering ================= */
+const ICON_VIDEO = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_AUDIO = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>';
+
+function render() {
+  $('#eyebrow').textContent = settings.eyebrow;
+  $('#title').textContent = settings.title;
+  $('#subtitle').textContent = settings.subtitle;
+  document.title = settings.title;
+  const today = todayDay();
+  const g = $('#grid'); g.innerHTML = '';
+  for (let i = 1; i <= DAYS; i++) {
+    const m = days[i]; const b = document.createElement('button');
+    b.className = 'tile'; b.dataset.day = i;
+    const todayTag = i === today ? '<span class="today-tag">Today</span>' : '';
+    if (!m) {
+      b.classList.add('empty');
+      b.innerHTML = `<div class="num"><small>Day</small>${i}</div>${todayTag}<div class="ttl">${admin ? '+ Add content' : 'Coming soon'}</div>`;
+    } else {
+      b.style.setProperty('--tag', TAG_COLORS[m.tag] || TAG_COLORS.none);
+      const th = thumbURLs[i];
+      if (th) b.classList.add('has-thumb');
+      b.innerHTML = `${th ? `<div class="thumb" style="background-image:url('${th}')"></div>` : ''}
+        <div class="band"></div>
+        <div class="num"><small>Day</small>${i}</div>
+        <div class="kind">${m.type === 'audio' ? ICON_AUDIO : ICON_VIDEO}</div>${todayTag}
+        <div class="ttl">${esc(m.title || (m.type === 'audio' ? 'Listen' : 'Watch'))}</div>
+        ${tagName(m.tag) ? `<div class="rest">${esc(tagName(m.tag))}</div>` : ''}`;
+    }
+    if (i === today) b.classList.add('today');
+    g.appendChild(b);
+  }
+}
+
+$('#grid').addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  const d = +t.dataset.day; bumpIdle();
+  if (admin) return openEditor(d);
+  if (!days[d]) return toast(`Day ${d} is coming soon`);
+  openPlayer(d);
+});
+
+/* ================= Toast / busy ================= */
+let toastT;
+function toast(msg, ms = 2400) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+const busy = (on, msg = 'Saving…') => { $('#busy-msg').textContent = msg; $('#busy').classList.toggle('open', on); };
+const fmtSize = b => b > 1e9 ? (b/1e9).toFixed(2)+' GB' : b > 1e6 ? (b/1e6).toFixed(1)+' MB' : Math.max(1, Math.round(b/1e3))+' KB';
+const fmtDur = s => !isFinite(s) || !s ? '' : `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
+
+/* ================= Overlays ================= */
+function openOv(id) { $('#'+id).classList.add('open'); }
+function closeOv(id) { $('#'+id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => {
+    if (e.target.matches('.scrim') || e.target.closest('[data-close]')) {
+      if (o.id === 'pin') return pinCancel();
+      closeOv(o.id);
+    }
+  });
+});
+
+/* ================= Player ================= */
+let pDay = 0, pURL = null;
+async function openPlayer(d) {
+  const m = days[d]; if (!m) return;
+  stopPlayer();
+  pDay = d;
+  $('#p-dayof').textContent = `Day ${d} of ${DAYS}`;
+  $('#p-title').textContent = m.title || '';
+  const tn = tagName(m.tag); const chip = $('#p-chip');
+  chip.style.display = tn ? '' : 'none'; chip.textContent = tn;
+  chip.style.setProperty('--tag', TAG_COLORS[m.tag] || TAG_COLORS.none);
+  $('#p-caption').textContent = m.caption || '';
+  const filled = Object.keys(days).map(Number).sort((a,b)=>a-b);
+  const idx = filled.indexOf(d);
+  $('#p-prev').disabled = idx <= 0; $('#p-next').disabled = idx === -1 || idx >= filled.length - 1;
+  $('#p-prev').dataset.go = filled[idx-1] || ''; $('#p-next').dataset.go = filled[idx+1] || '';
+  const box = $('#p-media'); box.innerHTML = '<div class="spinner"></div>';
+  openOv('player');
+  let blob;
+  try { blob = await idbGet('media', d); } catch (e) { blob = null; }
+  if (pDay !== d) return;
+  if (!blob) { box.innerHTML = '<p>This file couldn’t be loaded. Re-upload it in admin mode.</p>'; return; }
+  pURL = URL.createObjectURL(blob);
+  let el;
+  if (m.type === 'audio') {
+    box.innerHTML = `<div class="audio-card"><div class="disc" id="disc"><div class="label"><div><small>DAY</small>${d}</div></div></div><audio controls preload="auto"></audio></div>`;
+    el = box.querySelector('audio');
+    const disc = $('#disc');
+    el.addEventListener('play', () => disc.classList.add('spin'));
+    el.addEventListener('pause', () => disc.classList.remove('spin'));
+    el.addEventListener('ended', () => disc.classList.remove('spin'));
+  } else {
+    box.innerHTML = `<video controls playsinline webkit-playsinline preload="auto"${thumbURLs[d] ? ` poster="${thumbURLs[d]}"` : ''}></video>`;
+    el = box.querySelector('video');
+  }
+  el.src = pURL;
+  el.play().catch(() => {/* user taps play */});
+}
+function stopPlayer() {
+  const el = $('#p-media video, #p-media audio');
+  if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
+  if (pURL) { URL.revokeObjectURL(pURL); pURL = null; }
+}
+$('#p-close').onclick = () => { stopPlayer(); pDay = 0; $('#p-media').innerHTML = ''; closeOv('player'); };
+$('#p-prev').onclick = e => { const g = +e.currentTarget.dataset.go; if (g) openPlayer(g); };
+$('#p-next').onclick = e => { const g = +e.currentTarget.dataset.go; if (g) openPlayer(g); };
+
+/* ================= Editor ================= */
+let eDay = 0, eFile = null;
+function fillTagSelect(sel, val) {
+  const opts = [['none','— None —'],['chef','Chef Kwame (personal)'],
+    ...settings.restaurants.map((n,i)=>['r'+i, n || `Restaurant ${i+1}`])];
+  sel.innerHTML = opts.map(([k,n]) => `<option value="${k}"${k===val?' selected':''}>${esc(n)}</option>`).join('');
+}
+function openEditor(d) {
+  eDay = d; eFile = null; const m = days[d];
+  $('#e-head').textContent = `Day ${d}`;
+  $('#e-title').value = m?.title || '';
+  $('#e-cap').value = m?.caption || '';
+  fillTagSelect($('#e-rest'), m?.tag || 'none');
+  $('#e-fname').textContent = m ? m.fileName : 'No file yet';
+  $('#e-fsize').textContent = m ? `${m.type === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(m.size)}${m.duration ? ' · ' + fmtDur(m.duration) : ''}` : 'Choose from Photos or Files';
+  $('#e-pick').textContent = m ? 'Replace…' : 'Choose…';
+  $('#e-del').style.display = m ? '' : 'none';
+  $('#e-file').value = '';
+  openOv('editor');
+}
+$('#e-pick').onclick = () => $('#e-file').click();
+function kindOf(file) {
+  if (file.type.startsWith('video/')) return 'video';
+  if (file.type.startsWith('audio/')) return 'audio';
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (['mp4','mov','m4v','webm'].includes(ext)) return 'video';
+  if (['mp3','m4a','aac','wav','aif','aiff','ogg','flac'].includes(ext)) return 'audio';
+  return null;
+}
+$('#e-file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const k = kindOf(f);
+  if (!k) { toast('Please choose a video or audio file'); e.target.value = ''; return; }
+  eFile = f;
+  $('#e-fname').textContent = f.name;
+  $('#e-fsize').textContent = `${k === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(f.size)} · not saved yet`;
+  if (!$('#e-title').value.trim()) $('#e-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+};
+
+function probe(blob, type) {
+  // returns {duration, thumb(Blob|null)}
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement(type === 'audio' ? 'audio' : 'video');
+    let done = false;
+    const finish = (r) => { if (done) return; done = true; URL.revokeObjectURL(url); el.removeAttribute('src'); el.load(); resolve(r); };
+    setTimeout(() => finish({ duration: el.duration || 0, thumb: null }), 12000);
+    el.preload = 'auto'; el.muted = true; el.playsInline = true; el.setAttribute('playsinline', '');
+    el.onerror = () => finish({ duration: 0, thumb: null });
+    el.onloadedmetadata = () => {
+      if (type === 'audio') return finish({ duration: el.duration, thumb: null });
+      const t = Math.min(1.5, (el.duration || 2) * 0.1);
+      el.onseeked = () => {
+        try {
+          const w = 480, h = Math.round(w * (el.videoHeight || 270) / (el.videoWidth || 480));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(el, 0, 0, w, h);
+          c.toBlob(b => finish({ duration: el.duration, thumb: b }), 'image/jpeg', 0.8);
+        } catch (err) { finish({ duration: el.duration, thumb: null }); }
+      };
+      try { el.currentTime = t; } catch (err) { finish({ duration: el.duration, thumb: null }); }
+    };
+    el.src = url;
+    // iOS sometimes needs load() to start fetching metadata
+    el.load();
+  });
+}
+
+$('#e-save').onclick = async () => {
+  const d = eDay; const old = days[d];
+  if (!old && !eFile) return toast('Choose a video or audio file first');
+  const meta = {
+    ...(old || {}),
+    title: $('#e-title').value.trim(),
+    caption: $('#e-cap').value.trim(),
+    tag: $('#e-rest').value,
+    updated: Date.now()
+  };
+  busy(true, eFile && eFile.size > 50e6 ? 'Saving… large videos can take a minute' : 'Saving…');
+  try {
+    if (eFile) {
+      const type = kindOf(eFile);
+      await idbPut('media', d, eFile);
+      const check = await idbGet('media', d);
+      if (!check || check.size !== eFile.size) throw new Error('verify');
+      const info = await probe(check, type);
+      Object.assign(meta, { type, mime: eFile.type, fileName: eFile.name, size: eFile.size, duration: info.duration || 0 });
+      if (info.thumb) await idbPut('media', 't' + d, info.thumb); else await idbDel('media', 't' + d);
+      await loadThumb(d);
+    }
+    await idbPut('days', d, meta);
+    days[d] = meta;
+    render(); closeOv('editor'); toast(`Day ${d} saved`);
+  } catch (err) {
+    console.error(err);
+    const quota = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message));
+    alert(quota ? 'There isn’t enough storage space left on this iPad for that file. Try a smaller or compressed file, or free up space on the iPad.'
+                : 'Sorry, that file couldn’t be saved. Please try again. If it keeps happening, try exporting the video at a smaller size.');
+  } finally { busy(false); refreshStorage(); }
+};
+
+$('#e-del').onclick = async () => {
+  const d = eDay;
+  if (!confirm(`Delete everything for Day ${d}? This can’t be undone.`)) return;
+  busy(true, 'Deleting…');
+  try {
+    await idbDel('media', d); await idbDel('media', 't' + d); await idbDel('days', d);
+    delete days[d]; if (thumbURLs[d]) { URL.revokeObjectURL(thumbURLs[d]); delete thumbURLs[d]; }
+    render(); closeOv('editor'); toast(`Day ${d} cleared`);
+  } finally { busy(false); }
+};
+
+async function loadThumb(d) {
+  if (thumbURLs[d]) { URL.revokeObjectURL(thumbURLs[d]); delete thumbURLs[d]; }
+  const t = await idbGet('media', 't' + d).catch(() => null);
+  if (t) thumbURLs[d] = URL.createObjectURL(t);
+}
+
+/* ================= Settings ================= */
+function openSettings() {
+  $('#s-eyebrow').value = settings.eyebrow;
+  $('#s-title').value = settings.title;
+  $('#s-sub').value = settings.subtitle;
+  $('#s-start').value = settings.startDate || '';
+  $('#s-rests').innerHTML = settings.restaurants.map((n, i) =>
+    `<div><label class="f" style="margin-top:0"><span class="swatch" style="background:${TAG_COLORS['r'+i]}"></span>Tag ${i+1}</label><input class="in" data-r="${i}" maxlength="40" value="${esc(n)}"></div>`).join('');
+  refreshStorage();
+  openOv('settings');
+}
+$('#s-start-clear').onclick = () => { $('#s-start').value = ''; };
+$('#s-save').onclick = async () => {
+  settings.eyebrow = $('#s-eyebrow').value.trim();
+  settings.title = $('#s-title').value.trim() || DEFAULT_SETTINGS.title;
+  settings.subtitle = $('#s-sub').value.trim();
+  settings.startDate = $('#s-start').value;
+  settings.restaurants = [...document.querySelectorAll('#s-rests [data-r]')].map((el, i) => el.value.trim() || `Restaurant ${i+1}`);
+  await idbPut('settings', 'main', settings);
+  render(); closeOv('settings'); toast('Settings saved');
+};
+$('#btn-settings').onclick = () => { bumpIdle(); openSettings(); };
+$('#s-pin').onclick = () => { closeOv('settings'); pinFlow('change'); };
+
+async function refreshStorage() {
+  const el = $('#s-storage'); const meter = $('#s-meter');
+  let used = Object.values(days).reduce((a, m) => a + (m.size || 0), 0);
+  const filled = Object.keys(days).length;
+  try {
+    if (navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      if (est.quota) {
+        el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media · about ${fmtSize(Math.max(0, est.quota - (est.usage || 0)))} free for this app`;
+        meter.style.width = Math.min(100, ((est.usage || used) / est.quota) * 100).toFixed(1) + '%';
+      } else el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`;
+    } else el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`;
+  } catch { el.textContent = `${filled} of ${DAYS} days filled · ${fmtSize(used)} of media`; }
+  let persisted = false;
+  try { persisted = await navigator.storage?.persisted?.(); } catch {}
+  $('#s-persist').innerHTML = isStandalone()
+    ? `✅ Running as a Home Screen app${persisted ? ' with protected storage' : ''}. Your uploads are stored only on this iPad, so keep your original files as a backup.`
+    : `⚠️ This page is open in a Safari tab. Safari can clear data from websites that aren’t used for a while. Tap <b>Share</b> and then <b>Add to Home Screen</b>, and do all your uploading from the Home Screen app. Content uploaded here in the Safari tab does <b>not</b> carry over to the Home Screen app.`;
+}
+
+/* ================= PIN / admin ================= */
+async function hash(pin) {
+  const data = new TextEncoder().encode('kwame30:' + pin);
+  if (crypto?.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for (const b of data) h = ((h << 5) + h + b) >>> 0; return 'djb' + h;
+}
+let pinBusy = false, pinMode = '', pinBuf = '', pinFirst = '', pinResolve = null;
+const pad = $('#pad');
+pad.innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('') +
+  `<button class="txt" data-k="cancel">Cancel</button><button data-k="0">0</button><button class="txt" data-k="del">Delete</button>`;
+pad.addEventListener('click', e => {
+  const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  if (k === 'cancel') return pinCancel();
+  if (pinBusy) return;
+  if (k === 'del') pinBuf = pinBuf.slice(0, -1);
+  else if (pinBuf.length < 4) pinBuf += k;
+  drawDots();
+  if (pinBuf.length === 4) { pinBusy = true; setTimeout(() => pinSubmit().finally(() => { pinBusy = false; }), 120); }
+});
+function drawDots() { [...$('#pin-dots').children].forEach((d, i) => d.classList.toggle('on', i < pinBuf.length)); }
+function pinUI(head, lead, msg = '') { $('#pin-head').textContent = head; $('#pin-lead').textContent = lead; $('#pin-msg').textContent = msg; pinBuf = ''; drawDots(); }
+function pinShake(msg) { const d = $('#pin-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); pinUI($('#pin-head').textContent, $('#pin-lead').textContent, msg); }
+function pinFlow(mode) {
+  pinMode = mode; pinFirst = '';
+  if (mode === 'enter') pinUI('Enter PIN', 'Enter your PIN to upload or edit content.');
+  if (mode === 'create') pinUI('Create a PIN', 'Choose a 4-digit PIN. You’ll need it to upload or edit content.');
+  if (mode === 'change') { pinMode = 'create'; pinUI('New PIN', 'Choose a new 4-digit PIN.'); }
+  openOv('pin');
+}
+function pinCancel() { closeOv('pin'); pinBuf = ''; }
+async function pinSubmit() {
+  const p = pinBuf;
+  if (pinMode === 'enter') {
+    if (await hash(p) === settings.pinHash) { closeOv('pin'); setAdmin(true); }
+    else pinShake('Incorrect PIN');
+  } else if (pinMode === 'create') {
+    pinFirst = p; pinMode = 'confirm'; pinUI('Confirm PIN', 'Enter the same 4 digits again.');
+  } else if (pinMode === 'confirm') {
+    if (p !== pinFirst) { pinMode = 'create'; pinShake('PINs didn’t match. Try again.'); $('#pin-head').textContent = 'Create a PIN'; return; }
+    settings.pinHash = await hash(p); await idbPut('settings', 'main', settings);
+    closeOv('pin'); toast('PIN saved'); setAdmin(true);
+  }
+}
+let idleT;
+function bumpIdle() { if (!admin) return; clearTimeout(idleT); idleT = setTimeout(() => { setAdmin(false); toast('Admin mode locked automatically'); }, 15 * 60 * 1000); }
+function setAdmin(on) {
+  admin = on; document.body.classList.toggle('admin', on);
+  if (on) { bumpIdle(); requestPersist(); toast('Admin mode: tap a day to upload'); } else clearTimeout(idleT);
+  ['editor','settings'].forEach(closeOv);
+  render();
+}
+$('#btn-lock').onclick = () => {
+  if (admin) return setAdmin(false);
+  pinFlow(settings.pinHash ? 'enter' : 'create');
+};
+$('#btn-done').onclick = () => setAdmin(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const v = $('#p-media video, #p-media audio'); v && v.pause(); } });
+document.addEventListener('input', bumpIdle, true);
+
+/* ================= Install / persistence ================= */
+function isStandalone() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+async function requestPersist() { try { if (navigator.storage?.persist) await navigator.storage.persist(); } catch {} }
+if (!isStandalone() && !localStorage.getItem('hintDismissed')) $('#install-hint').classList.add('show');
+$('#hint-x').onclick = () => { localStorage.setItem('hintDismissed', '1'); $('#install-hint').classList.remove('show'); };
+
+/* ================= Boot ================= */
+(async function boot() {
+  try {
+    const s = await idbGet('settings', 'main');
+    if (s) settings = { ...DEFAULT_SETTINGS, ...s };
+    const all = await idbAll('days');
+    for (const k in all) days[+k] = all[k];
+    await Promise.all(Object.keys(days).map(k => loadThumb(+k)));
+  } catch (e) {
+    console.error(e);
+    toast('Storage is unavailable. Private Browsing can cause this.', 5000);
+  }
+  render();
+  if (isStandalone()) requestPersist();
+  // re-render at midnight so "Today" moves
+  setInterval(() => { const t = todayDay(); if (t !== render._t) { render._t = t; if (!$('.overlay.open')) render(); } }, 60000);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+})();
+</script>
+</body>
+</html>

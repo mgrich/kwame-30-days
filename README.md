@@ -1,0 +1,49 @@
+# 30 Days with Chef Kwame Onwuachi: iPad mini Setup Guide
+
+## What's in this folder
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app: the calendar, the player, uploading and settings |
+| `sw.js` | Lets the app open with no internet once it has loaded |
+| `manifest.webmanifest`, `icons/` | The Home Screen icon and full-screen app mode |
+
+## Step 1: Put the folder on a website (one time only)
+Safari on iPad can't run an app straight from the Files app, so the folder has to be hosted at an `https://` address.
+It's only the empty app frame, so no videos are uploaded online. Any free static host works:
+
+- **GitHub Pages:** create a repository, upload these files, then go to Settings → Pages → Deploy from branch `main`.
+- **Netlify Drop** (app.netlify.com/drop) or **Cloudflare Pages:** drag this folder onto the page.
+
+Keep the files together exactly as they are, with `icons/` as a subfolder.
+
+## Step 2: Install it on the iPad mini
+1. Open the web address in **Safari** on the iPad. Don't use Private Browsing.
+2. Tap **Share** (the square with an up arrow) → **Add to Home Screen** → **Add**.
+3. From now on, **always open the "30 Days" icon on the Home Screen**.
+   > The Home Screen app keeps its own separate storage. Content uploaded in a regular Safari tab won't appear in the Home Screen app, so do all your uploading from the Home Screen app.
+
+## Step 3: Upload your content
+1. Tap the **lock icon** in the top-right corner. The first time, you'll create a 4-digit PIN.
+2. You're now in **Admin mode** (the gold bar). Tap any day.
+3. Tap **Choose…** and pick a video or audio file from **Photos** or **Files**.
+4. Add a **Title**, choose the **Restaurant / topic** tag, and type the **Caption**. Then tap **Save**.
+5. Tap **Settings** to:
+   - rename the four restaurant tags
+   - change the title and subtitle
+   - set an optional **start date**, which highlights "Today" on the calendar.
+6. Tap **Done & Lock** when you're finished. Admin mode also locks itself after 15 minutes without use.
+
+**Supported files:** video in MP4, MOV or M4V (H.264 or HEVC); audio in MP3, M4A, AAC or WAV.
+**Size tip:** 1080p H.264 at about 5–8 Mbps works well. A total of 30 videos at 100–300 MB each is fine on most iPads.
+Settings → *Storage on this iPad* shows how much space is used and how much is left.
+
+## Step 4: Viewing
+- Tap any day that has content to play it. Video plays inline and can go full screen; audio shows a spinning record.
+- **Previous day** and **Next day** move between days that have content. Empty days show "Coming soon."
+- To keep viewers inside the app, use the iPad's **Guided Access**: Settings → Accessibility → Guided Access, then triple-click the top button while the app is open.
+
+## Important to know
+- **Content is stored only on this iPad.** Keep your original files as a backup.
+- **Deleting the Home Screen icon deletes all uploaded content.** So does clearing Safari's website data.
+- **Forgot the PIN?** Delete the Home Screen icon, add it again, and re-upload your content.
+- **Updating the app:** replace `index.html` on your host, and change `kwame30-v1` in `sw.js` to `kwame30-v2`. Your uploaded content stays in place.
