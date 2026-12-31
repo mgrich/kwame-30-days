@@ -47,3 +47,22 @@ Settings → *Storage on this iPad* shows how much space is used and how much is
 - **Deleting the Home Screen icon deletes all uploaded content.** So does clearing Safari's website data.
 - **Forgot the PIN?** Delete the Home Screen icon, add it again, and re-upload your content.
 - **Updating the app:** replace `index.html` on your host, and change `kwame30-v1` in `sw.js` to `kwame30-v2`. Your uploaded content stays in place.
+
+---
+
+# Sharing the calendar privately (viewer page)
+
+`viewer/` is a separate, sign-in-only version of the calendar for people who don't have the iPad.
+Videos, audio, titles and captions live in a **private Google Drive folder**. The viewer page has no content of its own.
+Only Google accounts that the folder is shared with **and** that are listed as test users can open it.
+
+1. **On the iPad:** go to Admin → Settings → **Export for sharing**. Save `calendar.json` and each day's file.
+2. **Google Drive:** create a folder, upload everything into it, and share it (Viewer) with the person's Google email.
+3. **Google Cloud (one time):** create a project, enable the **Google Drive API**, set up the Google Auth Platform
+   (External, Testing, add both of you as test users, scope `.../auth/drive.readonly`), and create an OAuth
+   **Web application** client with the authorized JavaScript origin `https://mgrich.github.io`.
+4. Put the **Client ID** and **folder ID** in `viewer/config.js`.
+5. Send the link: `https://mgrich.github.io/kwame-30-days/viewer/`
+
+**After editing content on the iPad:** export again and replace `calendar.json` in the Drive folder.
+Also replace a day's file if you changed its video or audio, keeping the "Day 01 …" naming.

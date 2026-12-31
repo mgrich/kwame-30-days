@@ -300,9 +300,27 @@
 
     <div class="actions">
       <button class="btn ghost" id="s-pin">Change PIN</button>
+      <button class="btn ghost" id="s-export">Export for sharing</button>
       <div class="spacer"></div>
       <button class="btn" id="s-save">Save settings</button>
     </div>
+  </div>
+</div>
+
+<!-- Export -->
+<div class="overlay" id="export">
+  <div class="scrim"></div>
+  <div class="sheet">
+    <button class="close-x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>Export for sharing</h2>
+    <p class="lead">Save these files, then upload them all to the private Google Drive folder you share.</p>
+    <div class="actions" style="margin-top:0">
+      <button class="btn" id="x-json">1. Save calendar details</button>
+    </div>
+    <div class="note" style="margin-top:10px">The details file (<b>calendar.json</b>) holds your titles, tags, captions and calendar title. It must go in the Drive folder too.</div>
+    <label class="f" style="margin-top:20px">2. Save each day's video or audio</label>
+    <div id="x-list"></div>
+    <div class="note">Each file is named <b>Day 01 …</b>, <b>Day 02 …</b> and so on, so the shared calendar knows which day it belongs to. On iPad, choose <b>Save to Files</b> in the menu that opens, or save straight to <b>Google Drive</b> if the Drive app is installed.</div>
   </div>
 </div>
 
@@ -667,6 +685,85 @@ $('#s-save').onclick = async () => {
 };
 $('#btn-settings').onclick = () => { bumpIdle(); openSettings(); };
 $('#s-pin').onclick = () => { closeOv('settings'); pinFlow('change'); };
+
+/* ================= Export for sharing ================= */
+function pad2(n) { return String(n).padStart(2, '0'); }
+function extOf(m) {
+  const fromName = (m.fileName || '').match(/\.([a-z0-9]{2,5})$/i);
+  if (fromName) return fromName[1].toLowerCase();
+  const t = m.mime || '';
+  if (/quicktime/.test(t)) return 'mov';
+  if (/mp4/.test(t)) return m.type === 'audio' ? 'm4a' : 'mp4';
+  if (/mpeg/.test(t)) return 'mp3';
+  if (/wav/.test(t)) return 'wav';
+  return m.type === 'audio' ? 'm4a' : 'mp4';
+}
+function exportName(d, m) {
+  const t = (m.title || '').replace(/[\\/:*?"<>|#%]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return `Day ${pad2(d)}${t ? ' - ' + t : ''}.${extOf(m)}`;
+}
+async function saveFile(file) {
+  // Prefer the iPad share sheet (Save to Files / Google Drive); fall back to a download.
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      return true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return false;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return true;
+}
+function buildCalendarJSON() {
+  const out = {
+    format: 'kwame30-calendar', version: 1, exported: new Date().toISOString(),
+    settings: { eyebrow: settings.eyebrow, title: settings.title, subtitle: settings.subtitle,
+      startDate: settings.startDate, restaurants: settings.restaurants.slice() },
+    days: {}
+  };
+  Object.keys(days).map(Number).sort((a, b) => a - b).forEach(d => {
+    const m = days[d];
+    out.days[d] = { title: m.title || '', tag: m.tag || 'none', caption: m.caption || '',
+      type: m.type, fileName: m.fileName || '', exportName: exportName(d, m) };
+  });
+  return JSON.stringify(out, null, 2);
+}
+function openExport() {
+  const filled = Object.keys(days).map(Number).sort((a, b) => a - b);
+  $('#x-list').innerHTML = filled.length ? filled.map(d => {
+    const m = days[d];
+    return `<div class="row" style="padding:10px 0;border-bottom:1px solid rgba(107,84,68,.15)">
+      <div style="flex:1;min-width:0"><b>Day ${d}</b> <span style="color:var(--ink-soft);font-size:13px">· ${m.type === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(m.size || 0)}</span>
+        <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(exportName(d, m))}</div></div>
+      <button class="pill" data-xday="${d}">Save</button></div>`;
+  }).join('') : '<p class="lead">No days have content yet.</p>';
+  openOv('export');
+}
+$('#s-export').onclick = () => { closeOv('settings'); bumpIdle(); openExport(); };
+$('#x-json').onclick = async () => {
+  bumpIdle();
+  const f = new File([buildCalendarJSON()], 'calendar.json', { type: 'application/json' });
+  if (await saveFile(f)) toast('Calendar details ready to save');
+};
+$('#x-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-xday]'); if (!b) return;
+  bumpIdle();
+  const d = +b.dataset.xday; const m = days[d];
+  b.disabled = true; b.textContent = 'Preparing…';
+  try {
+    const blob = await idbGet('media', d);
+    if (!blob) throw new Error('missing');
+    const f = new File([blob], exportName(d, m), { type: m.mime || blob.type || '' });
+    if (await saveFile(f)) { b.textContent = 'Saved ✓'; b.style.background = 'var(--green)'; }
+    else b.textContent = 'Save';
+  } catch (err) {
+    console.error(err); b.textContent = 'Save'; alert(`Day ${d}'s file couldn’t be exported. Try again, or upload your original file for this day instead.`);
+  } finally { b.disabled = false; }
+});
 
 async function refreshStorage() {
   const el = $('#s-storage'); const meter = $('#s-meter');
