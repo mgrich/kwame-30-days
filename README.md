@@ -56,7 +56,7 @@ Settings → *Storage on this iPad* shows how much space is used and how much is
 Videos, audio, titles and captions live in a **private Google Drive folder**. The viewer page has no content of its own.
 Only Google accounts that the folder is shared with **and** that are listed as test users can open it.
 
-1. **On the iPad:** go to Admin → Settings → **Export for sharing**. Save `calendar.json` and each day's file.
+1. **On the iPad:** go to Admin → Settings → **Export for sharing**. Save `calendar.json`, all the thumbnails, and each day's file.
 2. **Google Drive:** create a folder, upload everything into it, and share it (Viewer) with the person's Google email.
 3. **Google Cloud (one time):** create a project, enable the **Google Drive API**, set up the Google Auth Platform
    (External, Testing, add both of you as test users, scope `.../auth/drive.readonly`), and create an OAuth
@@ -66,3 +66,8 @@ Only Google accounts that the folder is shared with **and** that are listed as t
 
 **After editing content on the iPad:** export again and replace `calendar.json` in the Drive folder.
 Also replace a day's file if you changed its video or audio, keeping the "Day 01 …" naming.
+
+## Tags and thumbnails
+- **Tags:** in Admin → Settings → Tags, rename, add (up to 12), remove or recolor the items in the "Restaurant / topic" menu. Tap a circle to change its color.
+- **Thumbnails:** when editing a day, use **Choose photo…** for your own image (works for audio days too), **Use video frame** to pick a frame automatically, or **Remove**.
+  Settings → **Refresh video thumbnails** re-picks a clear, non-black frame for every video day that doesn't have your own photo.

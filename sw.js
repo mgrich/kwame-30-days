@@ -1,5 +1,5 @@
 // Offline shell for the 30-Day calendar. Media lives in IndexedDB, not here.
-const CACHE = 'kwame30-v3';
+const CACHE = 'kwame30-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {

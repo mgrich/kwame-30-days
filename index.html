@@ -82,10 +82,19 @@
   .tile.has-thumb{color:#fff}
   .tile.has-thumb .thumb{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center}
   .tile.has-thumb .thumb::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;
-    background:linear-gradient(180deg,rgba(43,26,18,.05) 30%,rgba(43,26,18,.85))}
+    background:linear-gradient(180deg,rgba(43,26,18,.35) 0%,rgba(43,26,18,0) 30%,rgba(43,26,18,0) 50%,rgba(43,26,18,.78) 100%)}
   .tile.has-thumb .num{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45)}
   .tile.has-thumb .num small{color:rgba(255,255,255,.85)}
   .tile.has-thumb .rest{color:rgba(255,255,255,.85)}
+  .tile.has-thumb .ttl{text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  .thumb-edit{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .thumb-prev{width:128px;height:72px;border-radius:10px;background:#fff center/cover no-repeat;flex:none;
+    border:1.5px solid rgba(107,84,68,.3);display:grid;place-items:center;color:var(--ink-soft);font-size:12px}
+  .tag-row{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .tag-sw{width:40px;height:40px;border-radius:50%;flex:none;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(107,84,68,.35)}
+  .tag-del{width:40px;height:40px;border-radius:50%;background:rgba(43,26,18,.08);flex:none;font-size:22px;line-height:1}
+  .disc .label.img{background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .disc .label.img small{color:rgba(255,255,255,.9)}
   .tile.empty{background:transparent;box-shadow:none;border:2px dashed rgba(107,84,68,.28)}
   .tile.empty .num{color:rgba(107,84,68,.45)}
   .tile.empty .ttl{color:rgba(107,84,68,.55);font-weight:500;font-style:italic}
@@ -253,6 +262,17 @@
       <input type="file" id="e-file" accept="video/*,audio/*,.mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav" hidden>
     </div>
 
+    <label class="f">Thumbnail image (shown on the calendar)</label>
+    <div class="thumb-edit">
+      <div class="thumb-prev" id="e-tprev">None</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="pill" id="e-tpick">Choose photo…</button>
+        <button class="pill light" id="e-tauto">Use video frame</button>
+        <button class="pill light" id="e-tdel">Remove</button>
+      </div>
+      <input type="file" id="e-tfile" accept="image/*" hidden>
+    </div>
+
     <label class="f" for="e-title">Title</label>
     <input class="in" id="e-title" maxlength="120" placeholder="e.g. The Story Behind Tatiana">
 
@@ -289,8 +309,14 @@
     <label class="f" for="s-start">Start date (optional: highlights "Today")</label>
     <div class="row"><input class="in" type="date" id="s-start"><button class="pill light" id="s-start-clear">Clear</button></div>
 
-    <label class="f">Restaurant names (used as tags)</label>
-    <div class="grid2" id="s-rests"></div>
+    <label class="f">Tags (the "Restaurant / topic" menu)</label>
+    <div id="s-tags"></div>
+    <button class="pill light" id="s-tag-add" style="margin-top:4px">+ Add tag</button>
+    <div style="font-size:13px;color:var(--ink-soft);margin-top:8px">Tap a colored circle to change its color. Changes apply when you tap Save settings.</div>
+
+    <label class="f">Thumbnails</label>
+    <button class="btn ghost" id="s-rethumb">Refresh video thumbnails</button>
+    <div style="font-size:13px;color:var(--ink-soft);margin-top:6px">Picks a clear, non-black frame for every video day, except days where you chose your own photo.</div>
 
     <label class="f">Storage on this iPad</label>
     <div id="s-storage" style="font-size:14px">Checking…</div>
@@ -318,7 +344,9 @@
       <button class="btn" id="x-json">1. Save calendar details</button>
     </div>
     <div class="note" style="margin-top:10px">The details file (<b>calendar.json</b>) holds your titles, tags, captions and calendar title. It must go in the Drive folder too.</div>
-    <label class="f" style="margin-top:20px">2. Save each day's video or audio</label>
+    <label class="f" style="margin-top:20px">2. Save the thumbnail images</label>
+    <div class="actions" style="margin-top:0"><button class="btn ghost" id="x-thumbs">Save all thumbnails</button></div>
+    <label class="f" style="margin-top:20px">3. Save each day's video or audio</label>
     <div id="x-list"></div>
     <div class="note">Each file is named <b>Day 01 …</b>, <b>Day 02 …</b> and so on, so the shared calendar knows which day it belongs to. On iPad, choose <b>Save to Files</b> in the menu that opens, or save straight to <b>Google Drive</b> if the Drive app is installed.</div>
   </div>
@@ -407,13 +435,22 @@ async function idbAll(st) {
 }
 
 /* ================= State ================= */
-const TAG_COLORS = { none:'#6B5444', chef:'#A4161A', r0:'#E9A23B', r1:'#1E6B47', r2:'#6B2D5C', r3:'#C4532D' };
+const PALETTE = ['#A4161A','#E9A23B','#1E6B47','#6B2D5C','#C4532D','#2F5D8A','#B8860B','#D4577A','#5A7D2B','#008080','#8B4513','#2B1A12'];
+const NONE_COLOR = '#6B5444';
+function defaultTags(rest) {
+  rest = rest || ['Restaurant 1','Restaurant 2','Restaurant 3','Restaurant 4'];
+  return [{ key: 'chef', name: 'Chef Kwame', color: '#A4161A' }].concat(
+    rest.map((n, i) => ({ key: 'r' + i, name: n, color: ['#E9A23B','#1E6B47','#6B2D5C','#C4532D'][i] || PALETTE[i] })));
+}
+function findTag(k) { return (settings.tags || []).find(t => t.key === k); }
+function tagColor(k) { const t = findTag(k); return t ? t.color : NONE_COLOR; }
 const DEFAULT_SETTINGS = {
   eyebrow: 'A 30-Day Journey',
   title: '30 Days with Chef Kwame Onwuachi',
   subtitle: 'Tap any day to watch or listen',
   startDate: '',
   restaurants: ['Restaurant 1','Restaurant 2','Restaurant 3','Restaurant 4'],
+  tags: null,
   pinHash: ''
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
@@ -421,11 +458,7 @@ let days = {};          // day number -> meta
 let thumbURLs = {};     // day -> objectURL
 let admin = false;
 
-function tagName(k) {
-  if (k === 'chef') return 'Chef Kwame';
-  if (/^r[0-3]$/.test(k)) return settings.restaurants[+k[1]] || '';
-  return '';
-}
+function tagName(k) { const t = findTag(k); return t ? t.name : ''; }
 function todayDay() {
   if (!settings.startDate) return 0;
   const [y, m, d] = settings.startDate.split('-').map(Number);
@@ -453,7 +486,7 @@ function render() {
       b.classList.add('empty');
       b.innerHTML = `<div class="num"><small>Day</small>${i}</div>${todayTag}<div class="ttl">${admin ? '+ Add content' : 'Coming soon'}</div>`;
     } else {
-      b.style.setProperty('--tag', TAG_COLORS[m.tag] || TAG_COLORS.none);
+      b.style.setProperty('--tag', tagColor(m.tag));
       const th = thumbURLs[i];
       if (th) b.classList.add('has-thumb');
       b.innerHTML = `${th ? `<div class="thumb" style="background-image:url('${th}')"></div>` : ''}
@@ -508,7 +541,7 @@ async function openPlayer(d) {
   $('#p-title').textContent = m.title || '';
   const tn = tagName(m.tag); const chip = $('#p-chip');
   chip.style.display = tn ? '' : 'none'; chip.textContent = tn;
-  chip.style.setProperty('--tag', TAG_COLORS[m.tag] || TAG_COLORS.none);
+  chip.style.setProperty('--tag', tagColor(m.tag));
   $('#p-caption').textContent = m.caption || '';
   const filled = Object.keys(days).map(Number).sort((a,b)=>a-b);
   const idx = filled.indexOf(d);
@@ -523,7 +556,7 @@ async function openPlayer(d) {
   pURL = URL.createObjectURL(blob);
   let el;
   if (m.type === 'audio') {
-    box.innerHTML = `<div class="audio-card"><div class="disc" id="disc"><div class="label"><div><small>DAY</small>${d}</div></div></div><audio controls preload="auto"></audio></div>`;
+    box.innerHTML = `<div class="audio-card"><div class="disc" id="disc"><div class="label${thumbURLs[d] ? ' img' : ''}"${thumbURLs[d] ? ` style="background-image:url('${thumbURLs[d]}')"` : ''}><div><small>DAY</small>${d}</div></div></div><audio controls preload="auto"></audio></div>`;
     el = box.querySelector('audio');
     const disc = $('#disc');
     el.addEventListener('play', () => disc.classList.add('spin'));
@@ -546,10 +579,23 @@ $('#p-prev').onclick = e => { const g = +e.currentTarget.dataset.go; if (g) open
 $('#p-next').onclick = e => { const g = +e.currentTarget.dataset.go; if (g) openPlayer(g); };
 
 /* ================= Editor ================= */
-let eDay = 0, eFile = null;
+let eDay = 0, eFile = null, eThumb, eThumbURL = null;
+function setThumbPreview(url) {
+  const el = $('#e-tprev');
+  if (url) { el.style.backgroundImage = `url('${url}')`; el.textContent = ''; }
+  else { el.style.backgroundImage = ''; el.textContent = 'None'; }
+  const isVideo = eFile ? kindOf(eFile) === 'video' : !!(days[eDay] && days[eDay].type === 'video');
+  $('#e-tauto').style.display = isVideo ? '' : 'none';
+  $('#e-tdel').style.display = url ? '' : 'none';
+}
+function setPendingThumb(t) {
+  eThumb = t;
+  if (eThumbURL) { URL.revokeObjectURL(eThumbURL); eThumbURL = null; }
+  if (t && t.blob) eThumbURL = URL.createObjectURL(t.blob);
+  setThumbPreview(eThumbURL);
+}
 function fillTagSelect(sel, val) {
-  const opts = [['none','— None —'],['chef','Chef Kwame (personal)'],
-    ...settings.restaurants.map((n,i)=>['r'+i, n || `Restaurant ${i+1}`])];
+  const opts = [['none','— None —']].concat((settings.tags || []).map(t => [t.key, t.name || 'Untitled']));
   sel.innerHTML = opts.map(([k,n]) => `<option value="${k}"${k===val?' selected':''}>${esc(n)}</option>`).join('');
 }
 function openEditor(d) {
@@ -562,7 +608,9 @@ function openEditor(d) {
   $('#e-fsize').textContent = m ? `${m.type === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(m.size)}${m.duration ? ' · ' + fmtDur(m.duration) : ''}` : 'Choose from Photos or Files';
   $('#e-pick').textContent = m ? 'Replace…' : 'Choose…';
   $('#e-del').style.display = m ? '' : 'none';
-  $('#e-file').value = '';
+  $('#e-file').value = ''; $('#e-tfile').value = '';
+  eThumb = undefined; if (eThumbURL) { URL.revokeObjectURL(eThumbURL); eThumbURL = null; }
+  setThumbPreview(thumbURLs[d] || null);
   openOv('editor');
 }
 $('#e-pick').onclick = () => $('#e-file').click();
@@ -582,35 +630,97 @@ $('#e-file').onchange = e => {
   $('#e-fname').textContent = f.name;
   $('#e-fsize').textContent = `${k === 'audio' ? 'Audio' : 'Video'} · ${fmtSize(f.size)} · not saved yet`;
   if (!$('#e-title').value.trim()) $('#e-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  setThumbPreview(eThumb === undefined ? (thumbURLs[eDay] || null) : eThumbURL);
 };
+$('#e-tpick').onclick = () => $('#e-tfile').click();
+$('#e-tfile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  busy(true, 'Preparing photo…');
+  try { setPendingThumb({ blob: await imageToThumb(f), source: 'custom' }); }
+  catch (err) { console.error(err); toast('That photo couldn’t be used. Try another one.'); }
+  finally { busy(false); e.target.value = ''; }
+};
+$('#e-tauto').onclick = async () => {
+  busy(true, 'Finding a clear frame…');
+  try {
+    const src = eFile || await idbGet('media', eDay);
+    const info = src ? await probe(src, 'video') : { thumb: null };
+    if (info.thumb) setPendingThumb({ blob: info.thumb, source: 'auto' });
+    else toast('Couldn’t find a clear frame in this video. Use Choose photo… instead.', 3500);
+  } finally { busy(false); }
+};
+$('#e-tdel').onclick = () => setPendingThumb(null);
 
-function probe(blob, type) {
-  // returns {duration, thumb(Blob|null)}
-  return new Promise(resolve => {
-    const url = URL.createObjectURL(blob);
-    const el = document.createElement(type === 'audio' ? 'audio' : 'video');
-    let done = false;
-    const finish = (r) => { if (done) return; done = true; URL.revokeObjectURL(url); el.removeAttribute('src'); el.load(); resolve(r); };
-    setTimeout(() => finish({ duration: el.duration || 0, thumb: null }), 12000);
-    el.preload = 'auto'; el.muted = true; el.playsInline = true; el.setAttribute('playsinline', '');
-    el.onerror = () => finish({ duration: 0, thumb: null });
-    el.onloadedmetadata = () => {
-      if (type === 'audio') return finish({ duration: el.duration, thumb: null });
-      const t = Math.min(1.5, (el.duration || 2) * 0.1);
-      el.onseeked = () => {
-        try {
-          const w = 480, h = Math.round(w * (el.videoHeight || 270) / (el.videoWidth || 480));
-          const c = document.createElement('canvas'); c.width = w; c.height = h;
-          c.getContext('2d').drawImage(el, 0, 0, w, h);
-          c.toBlob(b => finish({ duration: el.duration, thumb: b }), 'image/jpeg', 0.8);
-        } catch (err) { finish({ duration: el.duration, thumb: null }); }
-      };
-      try { el.currentTime = t; } catch (err) { finish({ duration: el.duration, thumb: null }); }
-    };
-    el.src = url;
-    // iOS sometimes needs load() to start fetching metadata
-    el.load();
+function waitEv(el, ev, ms) {
+  return new Promise((res, rej) => {
+    const h = () => { clearTimeout(t); el.removeEventListener(ev, h); res(); };
+    const t = setTimeout(() => { el.removeEventListener(ev, h); rej(new Error('timeout ' + ev)); }, ms);
+    el.addEventListener(ev, h);
   });
+}
+function brightness(src) {
+  // average brightness (0–255) and contrast of a small copy of an image or video frame
+  const c = document.createElement('canvas'); c.width = 32; c.height = 18;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0, 32, 18);
+  const d = x.getImageData(0, 0, 32, 18).data; let sum = 0, min = 255, max = 0;
+  for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * d[i] + 0.7152 * d[i+1] + 0.0722 * d[i+2]; sum += l; if (l < min) min = l; if (l > max) max = l; }
+  return { avg: sum / (d.length / 4), spread: max - min };
+}
+async function grabGoodFrame(el, duration) {
+  // iPad only paints video frames once playback has started, so play briefly (muted) first.
+  try { await el.play(); } catch (e) {}
+  el.pause();
+  const w = 640, h = Math.round(w * (el.videoHeight || 360) / (el.videoWidth || 640));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
+  const spots = duration > 0 ? [0.25, 0.5, 0.15, 0.7, 0.35, 0.05] : [0];
+  let best = null, bestScore = -1;
+  for (const f of spots) {
+    const t = Math.max(0, Math.min(Math.max(0, duration - 0.1), duration * f));
+    try {
+      if (Math.abs(el.currentTime - t) > 0.05) { const p = waitEv(el, 'seeked', 8000); el.currentTime = t; await p; }
+      else if (el.readyState < 2) await waitEv(el, 'loadeddata', 8000);
+      await new Promise(r => { const to = setTimeout(r, 450); if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(() => { clearTimeout(to); r(); }); });
+      ctx.drawImage(el, 0, 0, w, h);
+      const b = brightness(c); const score = Math.min(b.avg, 140) + b.spread * 0.5;
+      if (score > bestScore) { bestScore = score; best = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82)); }
+      if (b.avg > 35 && b.spread > 40) break;   // clear, non-black frame: good enough
+    } catch (e) { console.warn('frame', e); }
+  }
+  return bestScore > 15 ? best : null;          // never keep an all-black frame
+}
+async function probe(blob, type) {
+  // returns {duration, thumb(Blob|null)}
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement(type === 'audio' ? 'audio' : 'video');
+  el.preload = 'auto'; el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+  if (type !== 'audio') { el.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;height:180px;opacity:0;pointer-events:none'; document.body.appendChild(el); }
+  let duration = 0, thumb = null;
+  try {
+    const meta = waitEv(el, 'loadedmetadata', 15000);
+    el.src = url; el.load();
+    await meta;
+    duration = isFinite(el.duration) ? el.duration : 0;
+    if (type !== 'audio') thumb = await grabGoodFrame(el, duration);
+  } catch (e) { console.warn('probe', e); }
+  finally { el.pause(); el.removeAttribute('src'); el.load(); el.remove(); URL.revokeObjectURL(url); }
+  return { duration, thumb };
+}
+async function imageToThumb(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    const loaded = waitEv(img, 'load', 20000);
+    img.src = url; await loaded;
+    const sc = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function isDarkImage(blob) {
+  const url = URL.createObjectURL(blob);
+  try { const img = new Image(); const l = waitEv(img, 'load', 10000); img.src = url; await l; const b = brightness(img); return b.avg < 25 || b.spread < 20; }
+  catch (e) { return false; } finally { URL.revokeObjectURL(url); }
 }
 
 $('#e-save').onclick = async () => {
@@ -622,6 +732,7 @@ $('#e-save').onclick = async () => {
     tag: $('#e-rest').value,
     updated: Date.now()
   });
+  let newThumb = eThumb;
   busy(true, eFile && eFile.size > 50e6 ? 'Saving… large videos can take a minute' : 'Saving…');
   try {
     if (eFile) {
@@ -631,7 +742,11 @@ $('#e-save').onclick = async () => {
       if (!check || check.size !== eFile.size) throw new Error('verify');
       const info = await probe(check, type);
       Object.assign(meta, { type, mime: eFile.type, fileName: eFile.name, size: eFile.size, duration: info.duration || 0 });
-      if (info.thumb) await idbPut('media', 't' + d, info.thumb); else await idbDel('media', 't' + d);
+      if (newThumb === undefined && !(old && old.thumbSource === 'custom')) newThumb = info.thumb ? { blob: info.thumb, source: 'auto' } : null;
+    }
+    if (newThumb !== undefined) {
+      if (newThumb && newThumb.blob) { await idbPut('media', 't' + d, newThumb.blob); meta.thumbSource = newThumb.source; }
+      else { await idbDel('media', 't' + d); meta.thumbSource = ''; }
       await loadThumb(d);
     }
     await idbPut('days', d, meta);
@@ -668,8 +783,7 @@ function openSettings() {
   $('#s-title').value = settings.title;
   $('#s-sub').value = settings.subtitle;
   $('#s-start').value = settings.startDate || '';
-  $('#s-rests').innerHTML = settings.restaurants.map((n, i) =>
-    `<div><label class="f" style="margin-top:0"><span class="swatch" style="background:${TAG_COLORS['r'+i]}"></span>Tag ${i+1}</label><input class="in" data-r="${i}" maxlength="40" value="${esc(n)}"></div>`).join('');
+  draftTags = (settings.tags || []).map(t => Object.assign({}, t)); drawTagEditor();
   refreshStorage();
   openOv('settings');
 }
@@ -679,11 +793,63 @@ $('#s-save').onclick = async () => {
   settings.title = $('#s-title').value.trim() || DEFAULT_SETTINGS.title;
   settings.subtitle = $('#s-sub').value.trim();
   settings.startDate = $('#s-start').value;
-  settings.restaurants = [...document.querySelectorAll('#s-rests [data-r]')].map((el, i) => el.value.trim() || `Restaurant ${i+1}`);
+  settings.tags = draftTags.map(t => ({ key: t.key, name: t.name.trim() || 'Untitled', color: t.color }));
+  settings.restaurants = ['r0','r1','r2','r3'].map((k, i) => { const t = findTag(k); return t ? t.name : DEFAULT_SETTINGS.restaurants[i]; });
   await idbPut('settings', 'main', settings);
   render(); closeOv('settings'); toast('Settings saved');
 };
 $('#btn-settings').onclick = () => { bumpIdle(); openSettings(); };
+
+let draftTags = [];
+function drawTagEditor() {
+  $('#s-tags').innerHTML = draftTags.map((t, i) => `<div class="tag-row">
+    <button class="tag-sw" data-tsw="${i}" style="background:${t.color}" aria-label="Change color"></button>
+    <input class="in" data-tname="${i}" maxlength="40" value="${esc(t.name)}" placeholder="Tag name">
+    <button class="tag-del" data-tdel="${i}" aria-label="Remove tag">×</button></div>`).join('') ||
+    '<p style="color:var(--ink-soft);font-size:14px;margin:4px 0 8px">No tags. Tap + Add tag.</p>';
+  $('#s-tag-add').style.display = draftTags.length >= 12 ? 'none' : '';
+}
+$('#s-tags').addEventListener('input', e => { const i = e.target.dataset.tname; if (i != null) draftTags[+i].name = e.target.value; });
+$('#s-tags').addEventListener('click', e => {
+  const sw = e.target.closest('[data-tsw]');
+  if (sw) { const t = draftTags[+sw.dataset.tsw]; t.color = PALETTE[(PALETTE.indexOf(t.color) + 1) % PALETTE.length]; sw.style.background = t.color; return; }
+  const del = e.target.closest('[data-tdel]');
+  if (del) {
+    const i = +del.dataset.tdel, t = draftTags[i];
+    const used = Object.values(days).filter(m => m.tag === t.key).length;
+    if (used && !confirm(`"${t.name || 'This tag'}" is used on ${used} day${used > 1 ? 's' : ''}. Remove it? Those days will show no tag.`)) return;
+    draftTags.splice(i, 1); drawTagEditor();
+  }
+});
+$('#s-tag-add').onclick = () => {
+  const usedC = draftTags.map(t => t.color);
+  const color = PALETTE.find(c => usedC.indexOf(c) < 0) || PALETTE[draftTags.length % PALETTE.length];
+  draftTags.push({ key: 't' + Date.now().toString(36), name: '', color });
+  drawTagEditor();
+  const ins = document.querySelectorAll('#s-tags [data-tname]'); ins[ins.length - 1].focus();
+};
+$('#s-rethumb').onclick = async () => {
+  bumpIdle();
+  const list = Object.keys(days).map(Number).filter(d => days[d].type === 'video' && days[d].thumbSource !== 'custom').sort((a, b) => a - b);
+  if (!list.length) return toast('No video days to refresh');
+  let ok = 0;
+  for (let i = 0; i < list.length; i++) {
+    const d = list[i];
+    busy(true, `Refreshing thumbnails… Day ${d} (${i + 1} of ${list.length})`);
+    try {
+      const blob = await idbGet('media', d); if (!blob) continue;
+      const info = await probe(blob, 'video');
+      if (info.thumb) { await idbPut('media', 't' + d, info.thumb); days[d].thumbSource = 'auto'; ok++; }
+      else {
+        const cur = await idbGet('media', 't' + d);
+        if (cur && await isDarkImage(cur)) { await idbDel('media', 't' + d); days[d].thumbSource = ''; }
+      }
+      await idbPut('days', d, days[d]); await loadThumb(d);
+    } catch (e) { console.warn(e); }
+  }
+  busy(false); render();
+  toast(`Refreshed ${ok} of ${list.length} video thumbnails`, 3500);
+};
 $('#s-pin').onclick = () => { closeOv('settings'); pinFlow('change'); };
 
 /* ================= Export for sharing ================= */
@@ -722,13 +888,14 @@ function buildCalendarJSON() {
   const out = {
     format: 'kwame30-calendar', version: 1, exported: new Date().toISOString(),
     settings: { eyebrow: settings.eyebrow, title: settings.title, subtitle: settings.subtitle,
-      startDate: settings.startDate, restaurants: settings.restaurants.slice() },
+      startDate: settings.startDate, restaurants: settings.restaurants.slice(), tags: (settings.tags || []).slice() },
     days: {}
   };
   Object.keys(days).map(Number).sort((a, b) => a - b).forEach(d => {
     const m = days[d];
     out.days[d] = { title: m.title || '', tag: m.tag || 'none', caption: m.caption || '',
-      type: m.type, fileName: m.fileName || '', exportName: exportName(d, m) };
+      type: m.type, fileName: m.fileName || '', exportName: exportName(d, m),
+      thumbName: thumbURLs[d] ? thumbExportName(d) : '' };
   });
   return JSON.stringify(out, null, 2);
 }
@@ -743,6 +910,18 @@ function openExport() {
   }).join('') : '<p class="lead">No days have content yet.</p>';
   openOv('export');
 }
+function thumbExportName(d) { return `Day ${pad2(d)} - thumbnail.jpg`; }
+$('#x-thumbs').onclick = async () => {
+  bumpIdle();
+  const list = Object.keys(days).map(Number).filter(d => thumbURLs[d]).sort((a, b) => a - b);
+  if (!list.length) return toast('No thumbnails yet');
+  const files = [];
+  for (const d of list) { const b = await idbGet('media', 't' + d); if (b) files.push(new File([b], thumbExportName(d), { type: 'image/jpeg' })); }
+  try {
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); toast(`${files.length} thumbnails ready to save`); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  for (const f of files) { await saveFile(f); await new Promise(r => setTimeout(r, 400)); }
+};
 $('#s-export').onclick = () => { closeOv('settings'); bumpIdle(); openExport(); };
 $('#x-json').onclick = async () => {
   bumpIdle();
@@ -859,6 +1038,7 @@ $('#hint-x').onclick = () => { localStorage.setItem('hintDismissed', '1'); $('#i
   try {
     const s = await idbGet('settings', 'main');
     if (s) settings = Object.assign({}, DEFAULT_SETTINGS, s);
+    if (!Array.isArray(settings.tags) || !settings.tags.length) settings.tags = defaultTags(settings.restaurants);
     const all = await idbAll('days');
     for (const k in all) days[+k] = all[k];
     await Promise.all(Object.keys(days).map(k => loadThumb(+k)));
