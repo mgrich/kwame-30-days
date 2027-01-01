@@ -71,3 +71,8 @@ Also replace a day's file if you changed its video or audio, keeping the "Day 01
 - **Tags:** in Admin → Settings → Tags, rename, add (up to 12), remove or recolor the items in the "Restaurant / topic" menu. Tap a circle to change its color.
 - **Thumbnails:** when editing a day, use **Choose photo…** for your own image (works for audio days too), **Use video frame** to pick a frame automatically, or **Remove**.
   Settings → **Refresh video thumbnails** re-picks a clear, non-black frame for every video day that doesn't have your own photo.
+
+## Moving or backing up the calendar
+- **Back up / move:** Admin → Settings → **Export / back up** → **Send everything at once**. AirDrop the files to another device, or save them to Files or iCloud Drive.
+- **Restore on another device:** open the 30 Days app there → Admin → Settings → **Import**, then select `calendar.json` together with all the "Day …" files.
+- **Updates to the app never erase your content.** Content is stored on each device separately from the app's code.

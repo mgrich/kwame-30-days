@@ -326,7 +326,9 @@
 
     <div class="actions">
       <button class="btn ghost" id="s-pin">Change PIN</button>
-      <button class="btn ghost" id="s-export">Export for sharing</button>
+      <button class="btn ghost" id="s-export">Export / back up</button>
+      <button class="btn ghost" id="s-import">Import</button>
+      <input type="file" id="s-importfile" multiple accept=".json,application/json,video/*,audio/*,image/*,.mp4,.mov,.m4v,.mp3,.m4a,.aac,.wav,.jpg,.jpeg,.png" hidden>
       <div class="spacer"></div>
       <button class="btn" id="s-save">Save settings</button>
     </div>
@@ -338,8 +340,12 @@
   <div class="scrim"></div>
   <div class="sheet">
     <button class="close-x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2>Export for sharing</h2>
-    <p class="lead">Save these files, then upload them all to the private Google Drive folder you share.</p>
+    <h2>Export / back up</h2>
+    <p class="lead">Use these files to move the calendar to another device (AirDrop them, then tap <b>Import</b> there), to keep a backup, or to upload to the shared Google Drive folder.</p>
+    <div class="actions" style="margin-top:0;margin-bottom:14px">
+      <button class="btn" id="x-all" style="background:var(--green)">Send everything at once</button>
+    </div>
+    <div class="note" style="margin:0 0 18px">This sends the details file, every thumbnail and every video or audio file together. Choose <b>AirDrop</b> and pick your Mac, or <b>Save to Files</b>. If it doesn't work with very large videos, use the separate buttons below.</div>
     <div class="actions" style="margin-top:0">
       <button class="btn" id="x-json">1. Save calendar details</button>
     </div>
@@ -895,7 +901,7 @@ function buildCalendarJSON() {
     const m = days[d];
     out.days[d] = { title: m.title || '', tag: m.tag || 'none', caption: m.caption || '',
       type: m.type, fileName: m.fileName || '', exportName: exportName(d, m),
-      thumbName: thumbURLs[d] ? thumbExportName(d) : '' };
+      thumbName: thumbURLs[d] ? thumbExportName(d) : '', thumbSource: m.thumbSource || '' };
   });
   return JSON.stringify(out, null, 2);
 }
@@ -922,6 +928,113 @@ $('#x-thumbs').onclick = async () => {
   } catch (e) { if (e && e.name === 'AbortError') return; }
   for (const f of files) { await saveFile(f); await new Promise(r => setTimeout(r, 400)); }
 };
+$('#x-all').onclick = async () => {
+  bumpIdle();
+  const list = Object.keys(days).map(Number).sort((a, b) => a - b);
+  if (!list.length) return toast('No content to export yet');
+  busy(true, 'Gathering files…');
+  let files;
+  try {
+    files = [new File([buildCalendarJSON()], 'calendar.json', { type: 'application/json' })];
+    for (const d of list) {
+      const t = await idbGet('media', 't' + d); if (t) files.push(new File([t], thumbExportName(d), { type: 'image/jpeg' }));
+      const b = await idbGet('media', d); if (b) files.push(new File([b], exportName(d, days[d]), { type: days[d].mime || b.type || '' }));
+    }
+  } finally { busy(false); }
+  try {
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); toast(`${files.length} files sent`); return; }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    alert('Sending everything at once didn’t work, probably because the videos are too large together. Use the separate Save buttons instead.');
+    return;
+  }
+  // Computers without a share menu: download each file
+  for (const f of files) { await saveFile(f); await new Promise(r => setTimeout(r, 500)); }
+  toast('Files saved to your Downloads folder');
+};
+
+/* ================= Import ================= */
+function dayFromName(name) {
+  const m = /(?:^|[^a-z])day[\s_\-]*0*([1-9]|[12]\d|30)(?!\d)/i.exec(name || '');
+  return m ? Number(m[1]) : 0;
+}
+$('#s-import').onclick = () => { bumpIdle(); $('#s-importfile').click(); };
+$('#s-importfile').onchange = async e => {
+  const picked = [...e.target.files]; e.target.value = '';
+  if (!picked.length) return;
+  let cal = null;
+  const jsonFile = picked.find(f => /\.json$/i.test(f.name) || f.type === 'application/json');
+  if (jsonFile) {
+    try { cal = JSON.parse(await jsonFile.text()); } catch (err) { cal = null; }
+    if (!cal || cal.format !== 'kwame30-calendar') { alert('That details file isn’t a 30 Days calendar export, so it was ignored.'); cal = null; }
+  }
+  const media = picked.filter(f => kindOf(f));
+  const images = picked.filter(f => !kindOf(f) && (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)));
+  const calDays = (cal && cal.days) || {};
+  const plan = {}; const used = new Set();
+  const byName = n => media.find(f => f.name === n && !used.has(f));
+  Object.keys(calDays).forEach(k => {
+    const d = +k, m = calDays[k];
+    const f = byName(m.exportName) || byName(m.fileName) || media.find(x => !used.has(x) && dayFromName(x.name) === d);
+    if (f) { used.add(f); plan[d] = { file: f, meta: m }; }
+  });
+  media.forEach(f => {
+    if (used.has(f)) return;
+    const d = dayFromName(f.name);
+    if (d && !plan[d]) { used.add(f); plan[d] = { file: f, meta: calDays[d] || {} }; }
+  });
+  const daysToImport = Object.keys(plan).map(Number).sort((a, b) => a - b);
+  const missing = Object.keys(calDays).map(Number).filter(d => !plan[d]);
+  const skipped = media.filter(f => !used.has(f));
+  if (!daysToImport.length && !cal) return alert('No files could be matched to a day. Import the files made by Export / back up (named “Day 01 …”), together with calendar.json.');
+  const replacing = daysToImport.filter(d => days[d]).length;
+  let msg = `Import ${daysToImport.length} day${daysToImport.length === 1 ? '' : 's'}`;
+  if (cal) msg += ' plus the calendar title, tags and settings';
+  msg += '?';
+  if (replacing) msg += `\n\n${replacing} day${replacing === 1 ? '' : 's'} that already have content here will be replaced.`;
+  if (missing.length) msg += `\n\nNo video or audio file was selected for day${missing.length === 1 ? '' : 's'} ${missing.join(', ')}. ${missing.length === 1 ? 'It' : 'They'} will be skipped.`;
+  if (skipped.length) msg += `\n\n${skipped.length} file${skipped.length === 1 ? '' : 's'} couldn’t be matched to a day and will be ignored.`;
+  if (!confirm(msg)) return;
+
+  let ok = 0; const failed = [];
+  try {
+    if (cal && cal.settings) {
+      const cs = cal.settings;
+      ['eyebrow','title','subtitle','startDate'].forEach(k => { if (typeof cs[k] === 'string') settings[k] = cs[k]; });
+      if (Array.isArray(cs.restaurants)) settings.restaurants = cs.restaurants.slice(0, 4);
+      settings.tags = Array.isArray(cs.tags) && cs.tags.length ? cs.tags.map(t => ({ key: t.key, name: t.name, color: t.color })) : defaultTags(settings.restaurants);
+      await idbPut('settings', 'main', settings);
+    }
+    for (let i = 0; i < daysToImport.length; i++) {
+      const d = daysToImport[i], { file, meta: m } = plan[d];
+      busy(true, `Importing Day ${d} (${i + 1} of ${daysToImport.length})… large videos can take a minute`);
+      try {
+        const type = kindOf(file);
+        await idbPut('media', d, file);
+        const check = await idbGet('media', d);
+        if (!check || check.size !== file.size) throw new Error('verify');
+        const thumbFile = images.find(f => m.thumbName && f.name === m.thumbName) || images.find(f => dayFromName(f.name) === d);
+        const info = await probe(check, thumbFile ? 'audio' : type);   // only need a frame if no thumbnail came with it
+        const meta = {
+          title: m.title != null ? m.title : file.name.replace(/\.[^.]+$/, '').replace(/^day[\s_\-]*\d+\s*-?\s*/i, ''),
+          caption: m.caption || '', tag: m.tag || 'none', type,
+          mime: file.type, fileName: m.fileName || file.name, size: file.size,
+          duration: info.duration || 0, updated: Date.now(), thumbSource: ''
+        };
+        if (thumbFile) { await idbPut('media', 't' + d, thumbFile); meta.thumbSource = m.thumbSource || 'custom'; }
+        else if (info.thumb) { await idbPut('media', 't' + d, info.thumb); meta.thumbSource = 'auto'; }
+        else await idbDel('media', 't' + d);
+        await idbPut('days', d, meta); days[d] = meta; await loadThumb(d); ok++;
+      } catch (err) {
+        console.error(err); failed.push(d);
+        if (err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message))) { alert('This device ran out of storage space during the import.'); break; }
+      }
+    }
+  } finally { busy(false); render(); refreshStorage(); }
+  closeOv('settings');
+  alert(`Import finished: ${ok} day${ok === 1 ? '' : 's'} imported.` + (failed.length ? `\nThese days couldn’t be imported: ${failed.join(', ')}.` : ''));
+};
+
 $('#s-export').onclick = () => { closeOv('settings'); bumpIdle(); openExport(); };
 $('#x-json').onclick = async () => {
   bumpIdle();
